@@ -1,0 +1,72 @@
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const hasil = document.getElementById("hasil");
+
+let lokasiTeks = "";
+let namaLokasi = "";
+
+// AKTIFKAN KAMERA DEPAN
+navigator.mediaDevices.getUserMedia({
+  video: { facingMode: "user" },
+  audio: false
+}).then(stream => video.srcObject = stream);
+
+// AMBIL FOTO + WATERMARK + NAMA LOKASI
+function ambilFoto() {
+  if (!nama.value) {
+    alert("Nama wajib diisi");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+    const waktu = new Date().toLocaleString("id-ID");
+
+    // AMBIL NAMA LOKASI (REVERSE GEOCODING)
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
+    );
+    const data = await res.json();
+    namaLokasi = data.display_name || "Lokasi tidak diketahui";
+
+    lokasiTeks = `Lat:${lat.toFixed(5)}, Lng:${lng.toFixed(5)}`;
+
+    // FOTO
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    // WATERMARK BOX
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillRect(0, canvas.height - 85, canvas.width, 85);
+
+    // WATERMARK TEXT
+    ctx.fillStyle = "#fff";
+    ctx.font = "12px Arial";
+    ctx.fillText("Nama: " + nama.value, 10, canvas.height - 60);
+    ctx.fillText("Waktu: " + waktu, 10, canvas.height - 45);
+    ctx.fillText(namaLokasi.substring(0, 50), 10, canvas.height - 30);
+    ctx.fillText(lokasiTeks, 10, canvas.height - 15);
+
+  }, () => alert("GPS harus aktif"));
+}
+
+// ABSEN
+function absen() {
+  if (!namaLokasi) {
+    alert("Ambil foto terlebih dahulu");
+    return;
+  }
+
+  hasil.innerHTML = `
+    <b>ABSEN BERHASIL</b><br><br>
+    Nama: ${nama.value}<br>
+    Waktu: ${new Date().toLocaleString("id-ID")}<br>
+    Lokasi: ${namaLokasi}<br>
+    <a target="_blank" href="https://maps.google.com/?q=${lokasiTeks.replace("Lat:","").replace("Lng:","")}">
+      📍 Lihat di Google Maps
+    </a>
+  `;
+}
+</script>
